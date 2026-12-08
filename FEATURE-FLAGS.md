@@ -24,6 +24,12 @@ by flag key) < the session environment variable named by the flag's `key`.
 stripped. A blank value resolves to disabled, matching the pre-registry behaviour. Any other
 value raises `ValueError` naming the variable without echoing the value.
 
+This fail-closed parse is intentional. Before FF-01, `Config.tavily_enabled` /
+`Config.firecrawl_enabled` treated any token other than `true`/`1`/`yes` as false, so a
+typo such as `TAVILY_ENABLED=maybe` silently disabled extras. After FF-01 the same value
+raises when extras, `get_config_info`, or `web_search` resolve the flag. Fix the env var
+rather than relying on the old silent-disable behaviour.
+
 ## Promotion and invariant
 
 Flip `stage` to `stable` only after the flag has shipped default-on and been reviewed.
@@ -36,11 +42,17 @@ With `GROK_SEARCH_ENV=production`, explicitly enabling an `experimental` or
 `under-development` flag via env or local file raises `ValueError` naming the flag id, key,
 and stage. Explicit disable is allowed; an unset or other value keeps development behaviour.
 
-## Running the two legs
+## Registry test coverage
 
-    TAVILY_ENABLED=0 uv run --frozen --extra dev pytest -q
-    TAVILY_ENABLED=1 uv run --frozen --extra dev pytest -q
-    FIRECRAWL_ENABLED=0 uv run --frozen --extra dev pytest -q
-    FIRECRAWL_ENABLED=1 uv run --frozen --extra dev pytest -q
+`tests/test_features.py` and `tests/test_config_info.py` own flag-token, precedence, and
+`get_config_info` coverage. Both use the `isolated_config` fixture, which deletes
+`TAVILY_ENABLED` and `FIRECRAWL_ENABLED` before each test. Prefixing the whole suite with
+those variables therefore does not exercise the registry:
+
+    uv run --frozen --extra dev pytest -q tests/test_features.py tests/test_config_info.py
+
+The four `TAVILY_ENABLED=0|1` / `FIRECRAWL_ENABLED=0|1` pytest prefixes only affect tests
+that leave those variables in the process environment. They are not a substitute for the
+registry file above.
 
 Proposal: `projects/grok-search/architecture/2026-10-28-ff01-feature-flag-proposal.md`.

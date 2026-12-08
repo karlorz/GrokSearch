@@ -12,7 +12,11 @@ def isolate_feature_overrides(monkeypatch, tmp_path):
 
 @pytest.fixture
 def isolated_config(monkeypatch, tmp_path):
-    """Isolate Config environment and singleton caches for configuration tests."""
+    """Isolate Config environment and singleton caches for configuration tests.
+
+    Deletes TAVILY_ENABLED and FIRECRAWL_ENABLED so process-level prefixes of those
+    variables cannot leak into registry or get_config_info tests.
+    """
     monkeypatch.setenv("HOME", str(tmp_path))
     for env_var in [
         "FIRECRAWL_API_KEY",

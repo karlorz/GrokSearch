@@ -282,6 +282,23 @@ def test_config_flag_surface_honours_env(monkeypatch, tmp_path, flag_key, attrib
     assert getattr(Config(), attribute) is expected
 
 
+@pytest.mark.parametrize(
+    ("flag_key", "attribute"),
+    [("TAVILY_ENABLED", "tavily_enabled"), ("FIRECRAWL_ENABLED", "firecrawl_enabled")],
+)
+def test_config_surface_fail_closes_on_pre_registry_junk_tokens(
+    monkeypatch, tmp_path, flag_key, attribute
+):
+    """Unknown tokens used to disable extras; FF-01 raises instead of silent false."""
+    monkeypatch.setattr(features, "REPO_ROOT", tmp_path)
+    monkeypatch.setenv(flag_key, "maybe")
+    with pytest.raises(ValueError) as excinfo:
+        getattr(Config(), attribute)
+    message = str(excinfo.value)
+    assert flag_key in message
+    assert "maybe" not in message
+
+
 def test_config_surface_reads_repo_local_file(monkeypatch, tmp_path):
     monkeypatch.setattr(features, "REPO_ROOT", tmp_path)
     (tmp_path / features.LOCAL_FILE_NAME).write_text(

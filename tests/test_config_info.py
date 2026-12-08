@@ -69,6 +69,17 @@ def test_config_info_without_public_url_does_not_claim_remote_endpoint(monkeypat
     assert "127.0.0.1" not in json.dumps(info)
 
 
+def test_config_info_fail_closes_on_invalid_flag_env_without_echoing_value(monkeypatch):
+    monkeypatch.setenv("TAVILY_ENABLED", "maybe")
+
+    with pytest.raises(ValueError) as excinfo:
+        Config().get_config_info()
+
+    message = str(excinfo.value)
+    assert "TAVILY_ENABLED" in message
+    assert "maybe" not in message
+
+
 def test_config_info_reports_features_block_without_secrets():
     info = Config().get_config_info()
 
